@@ -25,9 +25,24 @@ features:
       label: "Explore My Krishna"
       link: "https://apps.apple.com/us/app/my-krishna/id6782722854"
 
-  - title: "Financial Pandit: From Local Agents to Azure"
+  - title: "Financial Pandit (Part 2): Ingestion Pipeline"
+    image: "/images/part2-FinacialPandit-Part2.png"
+    content: "Designing two Azure ingestion pipelines to bring personal financial transactions and public financial knowledge into Financial Pandit."
+    enable: true
+    bulletpoints:
+      - "Importing bank and credit card statements through CSV uploads."
+      - "Processing transactions asynchronously with Azure Functions and Queue Storage."
+      - "Indexing public financial knowledge in Azure AI Search."
+      - "Planning retries, duplicate detection, monitoring, and traceability."
+    button:
+      enable: true
+      label: "Explore the Pipeline"
+      link: "/blog/financial-pandit-ingestion-pipelines"
+ 
+
+  - title: "Financial Pandit (Part 1): From Local Agents to Azure"
     image: "/images/Financial Pandit_ From Local to Azure.png"
-    image_position: "right"
+    image_position: "left"
     content: "How I’m evolving a CrewAI financial analysis experiment into an enterprise-ready application—with LibreChat, FastAPI, Azure hosting, and Entra ID authentication."
     enable: true
     bulletpoints:
