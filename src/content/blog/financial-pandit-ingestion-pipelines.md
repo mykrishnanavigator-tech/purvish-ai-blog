@@ -14,13 +14,7 @@ draft: false
 
 In [Part 1](/blog/financial-pandit-blog), I walked through how I evolved Financial Pandit from a local CrewAI application into a Docker-based application hosted on Azure.
 
-I covered the four-agent architecture, FastAPI, LibreChat, Azure Container Apps, PostgreSQL, and Microsoft Entra ID authentication.
-
-The application was running in Azure, and I could ask questions about financial transactions already stored in PostgreSQL.
-
-But one important capability was still missing.
-
-How would users get their financial data into the application?
+I covered the four-agent architecture, FastAPI, LibreChat, Azure Container Apps, PostgreSQL, and Microsoft Entra ID authentication. The application was running in Azure, and I could ask questions about financial transactions already stored in PostgreSQL, but one important capability was still missing: how would users get their financial data into the application?
 
 I wanted to move beyond manually loading transactions into the database. Users should be able to upload their own bank and credit card statements and have the application process them automatically.
 
@@ -60,13 +54,7 @@ The next step is to automate the complete journey, starting with a user's CSV up
 
 ### Step 1: Uploading a CSV
 
-The user signs in to the Financial Pandit Upload SPA using Microsoft Entra ID authentication.
-
-After signing in, the user selects the CSV upload option and uploads a financial statement.
-
-The SPA sends the file to an HTTP-triggered Azure Function.
-
-I wanted the upload endpoint to handle the initial request without making the user wait for the entire transaction-processing workflow to finish.
+The user signs in to the Financial Pandit Upload SPA, a Single Page Application running in an Azure Container App, using Microsoft Entra ID authentication. After signing in, the user selects the CSV upload option and uploads a financial statement. The SPA sends the file to an HTTP-triggered Azure Function, and I wanted the upload endpoint to handle the initial request without making the user wait for the entire transaction-processing workflow to finish.
 
 ### Step 2: Storing the original file in Azure Blob Storage
 
@@ -80,17 +68,7 @@ Once the file is stored, the next stage is triggered automatically.
 
 ### Step 3: Using Event Grid and Azure Queue Storage
 
-When a new file is created in Blob Storage, an Event Grid event is generated.
-
-Event Grid routes the Blob Created event to Azure Queue Storage.
-
-The queue message contains the Blob path of the uploaded file.
-
-This is an important architectural decision because it separates file uploading from transaction processing.
-
-The initial HTTP request can complete without waiting for the CSV to be parsed, categorized, and written to the database.
-
-Instead, the queue acts as the handoff between the upload process and the background processing function.
+When a new file is created in Blob Storage, an Event Grid event is generated and routed to Azure Queue Storage. The queue message contains the Blob path of the uploaded file. This is an important architectural decision because it separates file uploading from transaction processing: the initial HTTP request can complete without waiting for the CSV to be parsed, categorized, and written to the database, while the queue acts as the handoff between the upload process and the background processing function.
 
 ### Step 4: Processing the CSV using an Azure Function
 
@@ -100,35 +78,7 @@ This function is responsible for processing the transaction records.
 
 I have broken this stage into several operations:
 
-**Parsing**
-
-Read the CSV and extract the transaction records.
-
-**Validation**
-
-Check the required fields, transaction dates, amounts, and other expected values.
-
-**Normalization**
-
-Convert the extracted records into a consistent internal structure.
-
-**Categorization**
-
-This is where OpenAI's Decision API comes into the picture.
-
-I already use this API to assign financial categories to transactions. The ingestion pipeline will invoke it after parsing and normalizing the transaction records.
-
-For example, transactions can be assigned categories such as Groceries, Dining, Transportation, Utilities, or Entertainment.
-
-The categorized records can then be used for spending analysis.
-
-**Duplicate detection**
-
-Before inserting records, the pipeline needs to identify transactions that have already been imported. This is important when users upload the same statement more than once.
-
-**Persistence**
-
-Once the records have been processed, validated, and categorized, accepted transactions are written to PostgreSQL.
+![CSV transaction ingestion workflow](/images/csv-transaction-ingestion.png)
 
 ### Step 5: Storing transactions in PostgreSQL
 
@@ -150,13 +100,6 @@ For example, when a user uploads a credit card statement, the application should
 
 This provides traceability. If a transaction needs to be investigated, the application can identify which uploaded statement it came from.
 
-The statement record also provides a place to track processing status, such as:
-
-- `PENDING`
-- `PROCESSING`
-- `COMPLETED`
-- `FAILED`
-
 Another important consideration is user-level data isolation.
 
 The Entra ID Object ID identifies the signed-in user, while the application maintains its own internal user UUID. The backend maps these identities and uses PostgreSQL Row-Level Security to help ensure that users can only access their own financial records.
@@ -175,13 +118,7 @@ For this, I designed a separate ingestion workflow that takes website URLs and i
 
 ### Step 1: Submitting website URLs
 
-The user selects the website ingestion option in the Upload SPA.
-
-They can submit one or more public website URLs and click Start Ingestion.
-
-The SPA sends the request to an HTTP-triggered Azure Function.
-
-Unlike the CSV workflow, this process starts with URLs rather than a file upload.
+The user selects the website ingestion option in the Upload SPA and submits one or more public website URLs by clicking Start Ingestion. The SPA sends the request to an HTTP-triggered Azure Function. Unlike the CSV workflow, this process starts with URLs rather than a file upload.
 
 ### Step 2: Creating an ingestion job
 
@@ -209,13 +146,7 @@ I wanted to reuse the Python processing logic rather than introduce a completely
 
 The processing workflow follows these stages:
 
-- **Crawling:** Retrieve the relevant website pages.
-- **Content extraction:** Extract the useful content from the HTML.
-- **Cleaning:** Remove unnecessary page elements, navigation, boilerplate, and other content that does not contribute to the knowledge being indexed.
-- **Chunking:** Divide the cleaned content into smaller sections.
-- **Metadata enrichment:** Associate the chunks with useful metadata, such as the source URL, page title, and other identifiers.
-- **Embedding generation:** Generate vector embeddings for the content using the configured Azure OpenAI embedding model.
-- **Indexing:** Upload the content, metadata, and embeddings into Azure AI Search.
+![401K knowledge base processing pipeline](/images/401KProcessingPipeline.png)
 
 Chunking is important because the AI application needs to retrieve relevant portions of a page rather than an entire website.
 
@@ -225,13 +156,7 @@ Azure AI Search becomes the destination for the public website ingestion pipelin
 
 Unlike PostgreSQL, which stores structured financial records, Azure AI Search provides a searchable index for retrieving relevant content.
 
-The website ingestion process prepares the content so that the AI application can search across it and retrieve useful information when a user asks a question.
-
-I also want to track the processing status of each website.
-
-For example, if three websites are submitted and two are successfully indexed, the application should be able to show that result rather than treating the entire request as a single success or failure.
-
-This is why I am separating the parent ingestion job from the individual website tasks.
+The website ingestion process prepares the content so that the AI application can search across it and retrieve useful information when a user asks a question. I also want to track the processing status of each website so that, if three websites are submitted and two are successfully indexed, the application can show that result rather than treating the entire request as a single success or failure. This is why I am separating the parent ingestion job from the individual website tasks.
 
 ## Why two separate ingestion pipelines?
 
@@ -296,29 +221,12 @@ I started this project using CrewAI to understand multi-agent development. As th
 
 The next phase will also include several enterprise architecture improvements:
 
-### Microsoft Agent Framework
-
-Rebuild the agent orchestration and workflows using Microsoft's framework, with clearer tool boundaries and more controlled execution.
-
-### Microsoft Foundry
-
-Introduce Microsoft Foundry for model management, model access, and AI evaluation capabilities.
-
-### Azure API Management
-
-Introduce APIM as a controlled API entry point, with authentication policies, rate limiting, and centralized API governance.
-
-### Enterprise networking
-
-Review VNet integration, private endpoints, private DNS, network access restrictions, and controlled outbound connectivity.
-
-### Observability
-
-Introduce OpenTelemetry and Azure Monitor/Application Insights to trace requests across APIs, agents, model calls, and tools.
-
-### Security and reliability
-
-Strengthen authorization, data isolation, prompt-injection protection, evaluation, error handling, and deployment practices.
+- **Microsoft Agent Framework:** Rebuild the agent orchestration and workflows using Microsoft's framework, with clearer tool boundaries and more controlled execution.
+- **Microsoft Foundry:** Introduce Microsoft Foundry for model management, model access, and AI evaluation capabilities.
+- **Azure API Management:** Introduce APIM as a controlled API entry point, with authentication policies, rate limiting, and centralized API governance.
+- **Enterprise networking:** Review VNet integration, private endpoints, private DNS, network access restrictions, and controlled outbound connectivity.
+- **Observability:** Introduce OpenTelemetry and Azure Monitor/Application Insights to trace requests across APIs, agents, model calls, and tools.
+- **Security and reliability:** Strengthen authorization, data isolation, prompt-injection protection, evaluation, error handling, and deployment practices.
 
 I want to approach these changes incrementally, validating each capability rather than replacing everything at once.
 
