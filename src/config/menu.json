@@ -33,8 +33,12 @@
       "hasChildren": true,
       "children": [
         {
-          "name": "Financial Pandit: From Local to Docker to Azure",
+          "name": "Financial Pandit (Part 1): From Local to Docker to Azure",
           "url": "/blog/financial-pandit-blog"
+        },
+        {
+          "name": "Financial Pandit (Part 2): Ingestion Pipelines",
+          "url": "/blog/financial-pandit-ingestion-pipelines"
         },
         {
           "name": "WiseHoots Space Explorer",

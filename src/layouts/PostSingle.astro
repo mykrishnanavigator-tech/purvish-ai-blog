@@ -71,7 +71,7 @@ const {
           ) : (
             banner ? (
               <div class={`mb-10 rounded-lg p-8 ${banner_bg === 'gray' ? 'bg-gray-100 dark:bg-gray-800' : 'bg-light dark:bg-darkmode-light'}`}>
-                <h1 set:html={markdownify(title)} class="h2 mb-4 text-center" />
+                <h1 set:html={markdownify(title)} class="mb-4 text-center text-3xl font-secondary font-semibold md:text-4xl" />
               </div>
             ) : (
               image && (
@@ -89,7 +89,7 @@ const {
             )
           )
         }
-        { !banner && <h1 set:html={markdownify(title)} class="h2 mb-4" /> }
+        { !banner && <h1 set:html={markdownify(title)} class="mb-4 text-3xl font-secondary font-semibold md:text-4xl" /> }
         <ul class="mb-4">
           <li class="mr-4 inline-block">
             <a href={`/authors/${slugify(author)}`}>
